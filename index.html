@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laporan Marketing AMC</title>
+<meta name="theme-color" content="#176b45">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{color-scheme:light;--bg:#f2f5f3;--card:#fff;--ink:#14291f;--mut:#56695f;--line:#cfdbd3;--acc:#176b45;--on:#fff;--bad:#b3261e;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1913;--card:#18261e;--ink:#e4efe8;--mut:#9ab0a3;--line:#2d4236;--acc:#62c595;--on:#062415;--bad:#ff8a80}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1913;--card:#18261e;--ink:#e4efe8;--mut:#9ab0a3;--line:#2d4236;--acc:#62c595;--on:#062415;--bad:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px 14px 40px}
+h1{font-size:1.35rem;margin:0}
+h2{font-size:1.05rem;margin:22px 0 8px}
+p{margin:4px 0 10px;color:var(--mut)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 14px}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px;width:100%;min-width:0}
+button{cursor:pointer}
+button.on{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+label{display:block;margin-bottom:12px;font-size:.9rem;color:var(--mut)}
+label>*{margin-top:4px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px;margin-bottom:8px;text-align:left;overflow-wrap:anywhere}
+.item small{display:block;color:var(--mut)}
+.bad{color:var(--bad);font-weight:700}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.kpi b{display:block;font-size:1.6rem}
+.gulir{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style></head><body><main>
+<h1>Laporan Marketing</h1>
+<p>CV Al Munawar Cendikia</p>
+<p id="info" role="status"></p>
+
+<section id="isi">
+<form id="masuk" hidden><label>Kode akses tim<input type="password" id="kode" required></label><button class="on">Masuk</button></form>
+<div id="app" hidden>
+<form id="f">
+<label>Peran<select id="peran"></select></label>
+<label>Nama petugas<input id="petugas" required maxlength="60"></label>
+<label>Brand<select id="brand"></select></label>
+<label>Pekerjaan<input id="keg" required maxlength="120"></label>
+<p id="bukti"></p>
+<label>Keterangan (tempat, judul konten, atau platform)<textarea id="ket" rows="2" maxlength="500"></textarea></label>
+<label>Status<select id="status"></select></label>
+<label>Tenggat atau tindak lanjut<input type="date" id="tenggat"></label>
+<label id="wSelesai">Tanggal selesai<input type="date" id="selesai"></label>
+<label id="wNilai">Nilai (Rp)<input type="number" id="nilai" min="0" inputmode="numeric"></label>
+<label>Tautan hasil atau catatan<input id="catatan" maxlength="500"></label>
+<p>Jangan tulis nomor HP klien atau harga rahasia.</p>
+<button class="on" id="simpan" disabled>Simpan laporan</button>
+<button type="button" id="batal" hidden style="margin-top:8px">Batal mengubah</button>
+<button type="button" id="hapus" hidden style="margin-top:8px">Hapus laporan</button>
+</form>
+</section>
+
+<section id="daftar">
+<h2>Daftar pekerjaan</h2>
+<div class="dua"><select id="fOrang" aria-label="Saring petugas"></select><select id="fStatus" aria-label="Saring status"><option>Belum tuntas</option><option>Tuntas</option><option>Semua</option></select></div>
+<p>Ketuk pekerjaan untuk memperbarui statusnya.</p>
+<div id="list"></div>
+</section>
+
+<section id="rekap">
+<h2>Rekap</h2>
+<div class="dua"><label>Dari tanggal<input type="date" id="dari"></label><label>Sampai tanggal<input type="date" id="sampai"></label></div>
+<p>Periode berlaku untuk kinerja dan hasil B2B. Kosongkan untuk semua tanggal.</p>
+<div id="isiRekap"></div>
+</section>
+<button type="button" id="muat">Muat ulang data</button>
+<button type="button" id="keluar" style="margin-top:8px">Keluar</button>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const PERAN=['B2B','Content Creator','Admin Medsos'],BRAND=['Kebab Bang Aji','Haka Grill','Bebek Masmun','Roti Kukus Mas Mun','Lintas brand'];
+const BUKTI={'B2B':'nama tempat, PIC, hasil, atau tautan penawaran','Content Creator':'naskah, folder rekaman, atau tautan hasil','Admin Medsos':'tautan unggahan, rekap, atau bukti tayang'};
+const STATUS=['Belum mulai','Dikerjakan','Menunggu persetujuan','Ditunda','Selesai'];
+const hariIni=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const el=(t,teks,c)=>{const e=document.createElement(t);if(teks!=null)e.textContent=teks;if(c)e.className=c;return e};
+const opsi=(s,a)=>s.replaceChildren(...a.map(x=>el('option',x)));
+const tuntas=x=>['Selesai','Deal','Tidak jadi'].includes(x.status);
+const tanda=x=>tuntas(x)?'':x.status==='Ditunda'?'':x.tenggat&&x.tenggat<hariIni()?'TERLAMBAT':x.tenggat===hariIni()?'HARI INI':x.status==='Menunggu persetujuan'?'Menunggu':'';
+// TEMPEL URL Web App dari Apps Script di antara tanda kutip:
+const API_URL='https://script.google.com/macros/s/AKfycbyCxCiK9g7_q0-6sXvKYHtClEnDOaqiRKHnpT65mvEEYLDoLjLej5mgkcpy52kSC2_s/exec';
+let data=[],ubah=null,kode='';
+try{kode=localStorage.getItem('kodeAMC')||''}catch{}
+async function api(aksi,isi){
+  const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({kode,aksi,...isi})});
+  const j=await r.json();
+  if(!j.ok)throw new Error(j.pesan);
+  data=j.data;
+}
+const pesan=t=>{$('info').textContent=t};
+function tampilMasuk(t){$('masuk').hidden=false;$('app').hidden=true;pesan(t)}
+async function muat(){
+  pesan('Memuat data…');
+  try{await api('list');try{localStorage.setItem('kodeAMC',kode)}catch{}
+    $('masuk').hidden=true;$('app').hidden=false;render();pesan('')}
+  catch(e){e.message==='Kode salah'?tampilMasuk('Kode akses salah.'):($('app').hidden?tampilMasuk('Gagal tersambung. Periksa internet dan coba lagi.'):pesan('Gagal memuat. Coba lagi.'))}
+}
+
+function aturPeran(){
+  const p=$('peran').value,s=$('status').value;
+  opsi($('status'),p==='B2B'?[...STATUS,'Deal','Tidak jadi']:STATUS);
+  if([...$('status').options].some(o=>o.value===s))$('status').value=s;
+  $('bukti').textContent='Bukti yang diperlukan: '+BUKTI[p]+'.';
+  aturStatus();
+}
+function aturStatus(){
+  const t=tuntas({status:$('status').value});
+  $('wSelesai').hidden=!t;$('selesai').required=t;
+  if(t&&!$('selesai').value)$('selesai').value=hariIni();
+  $('wNilai').hidden=$('peran').value!=='B2B';
+}
+function kosongkan(){
+  ubah=null;['keg','ket','tenggat','selesai','nilai','catatan'].forEach(i=>$(i).value='');
+  $('status').value=STATUS[0];aturStatus();
+  $('simpan').textContent='Simpan laporan';$('batal').hidden=$('hapus').hidden=true;$('hapus').textContent='Hapus laporan';
+}
+function buka(t){$(t).scrollIntoView()}
+function edit(x){
+  kosongkan();ubah=x;
+  $('peran').value=x.peran;aturPeran();
+  ['petugas','brand','keg','ket','status','tenggat','selesai','nilai','catatan'].forEach(i=>$(i).value=x[i]??'');
+  aturStatus();$('simpan').textContent='Simpan perubahan';$('batal').hidden=$('hapus').hidden=false;
+  buka('isi');
+}
+function kartu(x){
+  const b=el('button',null,'item'),m=tanda(x);b.type='button';
+  b.append(el('strong',x.keg+', '+x.brand),el('small',`${x.petugas} (${x.peran}), ${x.status}${x.tenggat?', tenggat '+x.tenggat:''}`));
+  if(x.ket)b.append(el('small',x.ket));
+  if(x.catatan)b.append(el('small','Catatan: '+x.catatan));
+  if(m)b.append(el('small',m,m==='TERLAMBAT'?'bad':''));
+  b.onclick=()=>edit(x);return b;
+}
+function tabel(judul,kepala,baris){
+  const d=el('div',null,'gulir'),t=el('table');
+  [kepala,...baris].forEach((r,i)=>{const tr=el('tr');r.forEach(v=>tr.append(el(i?'td':'th',v)));t.append(tr)});
+  d.append(t);return [el('h2',judul),d];
+}
+function render(){
+  const orang=[...new Set(data.map(x=>x.petugas))].sort();
+  const pilih=$('fOrang').value;opsi($('fOrang'),['Semua petugas',...orang]);if(orang.includes(pilih))$('fOrang').value=pilih;
+  const f=$('fStatus').value;
+  const r=data.filter(x=>($('fOrang').value==='Semua petugas'||x.petugas===$('fOrang').value)&&(f==='Semua'||tuntas(x)===(f==='Tuntas'))).sort((a,b)=>b.dicatat.localeCompare(a.dicatat));
+  $('list').replaceChildren(...(r.length?r.map(kartu):[el('p','Belum ada pekerjaan di sini.')]));
+
+  const a=$('dari').value,z=$('sampai').value,per=data.filter(x=>(!a||x.dicatat>=a)&&(!z||x.dicatat<=z));
+  const buruk=data.filter(x=>tanda(x)).sort((x,y)=>{const u=v=>['TERLAMBAT','HARI INI','Menunggu'].indexOf(tanda(v));return u(x)-u(y)||(x.tenggat||'').localeCompare(y.tenggat||'')});
+  const kpi=el('div',null,'kpi');
+  [['Terlambat',data.filter(x=>tanda(x)==='TERLAMBAT').length],['Jatuh tempo hari ini',data.filter(x=>tanda(x)==='HARI INI').length],['Menunggu persetujuan',data.filter(x=>x.status==='Menunggu persetujuan').length],['Ditunda',data.filter(x=>x.status==='Ditunda').length]].forEach(([n,v])=>{const d=el('div',n);d.prepend(el('b',v,n==='Terlambat'&&v?'bad':''));kpi.append(d)});
+  const persen=(n,d)=>d?Math.round(n/d*100)+'%':'–';
+  const baris=(kunci,nama)=>nama.map(n=>{
+    const kini=data.filter(x=>x[kunci]===n&&!tuntas(x)),p=per.filter(x=>x[kunci]===n),s=p.filter(tuntas);
+    const w=s.filter(x=>x.status!=='Tidak jadi'&&x.tenggat&&x.selesai);
+    return [n,kini.length,kini.filter(x=>tanda(x)==='TERLAMBAT').length,s.length,persen(w.filter(x=>x.selesai<=x.tenggat).length,w.length)];
+  });
+  const kepala=n=>[n,'Belum tuntas','Terlambat','Tuntas','Tepat waktu'];
+  const b2b=per.filter(x=>x.peran==='B2B'),deal=b2b.filter(x=>x.status==='Deal'),gagal=b2b.filter(x=>x.status==='Tidak jadi');
+  const rp=a=>'Rp '+a.reduce((t,x)=>t+(+x.nilai||0),0).toLocaleString('id-ID');
+  $('isiRekap').replaceChildren(kpi,
+    el('h2','Perlu perhatian'),...(buruk.length?buruk.slice(0,10).map(kartu):[el('p','Tidak ada pekerjaan mendesak.')]),
+    ...tabel('Per peran',kepala('Peran'),baris('peran',PERAN)),
+    ...tabel('Per brand',kepala('Brand'),baris('brand',BRAND)),
+    ...tabel('Per petugas',kepala('Petugas'),baris('petugas',orang)),
+    ...tabel('Hasil B2B',['Indikator','Nilai'],[['Calon klien dicatat',b2b.length],['Deal',deal.length],['Tidak jadi',gagal.length],['Konversi deal',persen(deal.length,deal.length+gagal.length)],['Nilai deal',rp(deal)],['Penawaran belum tuntas (kini)',rp(data.filter(x=>x.peran==='B2B'&&!tuntas(x)))]]));
+}
+
+opsi($('peran'),PERAN);opsi($('brand'),BRAND);opsi($('status'),STATUS);aturPeran();
+$('peran').onchange=aturPeran;$('status').onchange=aturStatus;
+['fOrang','fStatus','dari','sampai'].forEach(i=>$(i).onchange=render);
+$('batal').onclick=()=>{kosongkan();buka('daftar')};
+$('hapus').onclick=async()=>{
+  if($('hapus').textContent==='Hapus laporan'){$('hapus').textContent='Ketuk lagi untuk menghapus';return}
+  try{await api('hapus',{id:ubah.id});kosongkan();render();buka('daftar')}
+  catch{$('info').textContent='Gagal menghapus. Coba lagi.'}
+};
+$('f').onsubmit=async e=>{
+  e.preventDefault();
+  const x={dicatat:ubah?ubah.dicatat:hariIni()};
+  ['peran','petugas','brand','keg','ket','status','tenggat','selesai','nilai','catatan'].forEach(i=>x[i]=$(i).value.trim());
+  if(!x.petugas||!x.keg){$('info').textContent='Isi nama petugas dan pekerjaan.';scrollTo(0,0);return}
+  if(!tuntas(x))x.selesai='';
+  if(x.peran!=='B2B')x.nilai='';
+  const id=ubah?ubah.id:'k'+Date.now()+Math.random().toString(36).slice(2,7);
+  $('simpan').disabled=true;
+  try{
+    await api('simpan',{baris:{...x,id}});
+    kosongkan();render();$('info').textContent='Laporan tersimpan.';scrollTo(0,0);
+  }catch{$('info').textContent='Gagal menyimpan. Isian masih ada, periksa internet lalu coba lagi.';scrollTo(0,0)}
+  $('simpan').disabled=false;
+};
+$('simpan').disabled=false;
+$('masuk').onsubmit=e=>{e.preventDefault();kode=$('kode').value.trim();muat()};
+$('muat').onclick=muat;
+$('keluar').onclick=()=>{try{localStorage.removeItem('kodeAMC')}catch{}location.reload()};
+if(!API_URL)pesan('URL Web App belum diisi di file index.html.');else if(kode)muat();else tampilMasuk('');
+</script></body></html>
